@@ -35,6 +35,7 @@ DEFAULTS = {
 
     # Shared parameters for validation
     'buffer': 100,
+    'auto_buffer_max': 1000,
     'auto_buffer_min': 50,        # floor for buffer='auto', also its no-segments fallback
     'auto_buffer_fraction': 0.1,  # buffer='auto' sizes to this fraction of the SV's longest segment
     'match_error_threshold': 0.1,
@@ -94,6 +95,7 @@ VALID_PARAM_FNS = {
 
     # Shared parameters for validation
     'buffer': lambda arg: arg == 'auto' or isinstance(arg, int),
+    'auto_buffer_max': lambda arg: isinstance(arg, int),
     'auto_buffer_min': lambda arg: isinstance(arg, int),
     'auto_buffer_fraction': lambda arg: isinstance(arg, (int, float)),
     'match_error_threshold': lambda arg: isinstance(arg, (int, float)),

@@ -57,7 +57,7 @@ def plot_sv_validation(sv_validation: 'SVValidationResult', output_dir: str, asp
     also plot reconstructed vs matched and matched vs reconstructed"""
     out_dir = Path(output_dir)
     for part, query_validation in enumerate(sv_validation.query_validation_results):
-        query = query_validation.query
+        query = query_validation.plot_query or query_validation.query
         alt_boundaries = sorted({pos for start, end in query.recon_segments for pos in (start, end)})
         title = query.svtype
         if title_svid:

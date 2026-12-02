@@ -35,7 +35,14 @@ def load_fasta_to_bytes(filename: str, chroms) -> Dict[str, bytearray]:
 def get_start_stop(rec: VariantRecord) -> Tuple[int, int]:
     """Obtains VCF start/stop coordinates. If SVLEN is available, calculate stop (due to pysam bug in shifting stop)"""
     start = rec.start
-    stop = start + abs(rec.info['SVLEN']) if 'SVLEN' in rec.info else rec.stop # SVLEN is sometimes negative for deleted segments in VCFs
+    if 'SVLEN' in rec.info:
+        svlen = rec.info['SVLEN']
+        if isinstance(svlen, (tuple, list)):   # pysam gives a tuple when SVLEN is Number=A/. in the header
+            svlen = svlen[0]
+        stop = start + abs(svlen)              # SVLEN is sometimes negative for deleted segments in VCFs
+    else:
+        stop = rec.stop
+    # stop = start + abs(rec.info['SVLEN']) if 'SVLEN' in rec.info else rec.stop # SVLEN is sometimes negative for deleted segments in VCFs
     return start, stop
 
 

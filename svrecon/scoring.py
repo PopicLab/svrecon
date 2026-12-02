@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 class QueryValidationResult:
     """Validation results per reconstructed query summarized over cigar checks"""
     query: Query
+    plot_query: Optional[Query] = None
     validations: List[QueryValidation] = field(default_factory=list)
     ambiguity_validations: List[QueryValidation] = field(default_factory=list)
 
@@ -208,6 +209,7 @@ class CallsetScorer(object):
         # Shared parameters; reference bytes for reconstruction
         self.buffer = config.buffer
         self.auto_buffer_min = config.auto_buffer_min
+        self.auto_buffer_max = config.auto_buffer_max
         self.auto_buffer_fraction = config.auto_buffer_fraction
         self.n_threads = config.n_threads
         self.verbose = config.verbose
@@ -242,7 +244,8 @@ class CallsetScorer(object):
         segment_lengths = [stop - start for start, stop in {get_start_stop(rec) for rec in records}]
         if not segment_lengths:
             return self.auto_buffer_min
-        return max(self.auto_buffer_min, int(self.auto_buffer_fraction * max(segment_lengths)))
+        scaled = int(self.auto_buffer_fraction * max(segment_lengths))
+        return min(self.auto_buffer_max, max(self.auto_buffer_min, scaled))
 
     def _assert_sv_records_positive_lengths(self, records: List[VariantRecord]) -> None:
         """
@@ -437,9 +440,10 @@ class CallsetScorer(object):
             self._assert_sv_records_no_split_segments(records)
 
             sv_buffer = self._resolve_buffer(records)
+            val_buffer = 0 if sv_type == 'DUP' else sv_buffer        # CN3 patch: bufferless DUP validation
             query_validations: List[QueryValidationResult] = []  # one per reconstructed query of an SV
 
-            for query in construct_queries(records, sv_buffer, self.chrom_to_ref):
+            for query in construct_queries(records, val_buffer, self.chrom_to_ref):
                 query_validation = QueryValidationResult(query=query)
 
                 for scorer in self.validation_scorer:
@@ -452,6 +456,11 @@ class CallsetScorer(object):
                         if query_validation.reference_matches: break
 
                 query_validations.append(query_validation)
+                if val_buffer != sv_buffer and self.plot_first_n:
+                    plot_queries = construct_queries(records, sv_buffer, self.chrom_to_ref)
+                    if len(plot_queries) == len(query_validations):
+                        for qv, pq in zip(query_validations, plot_queries):
+                            qv.plot_query = pq
 
             return SVValidationResult(svid, sv_type, query_validations, records) 
         except Exception as e:
