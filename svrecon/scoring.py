@@ -208,6 +208,7 @@ class CallsetScorer(object):
         # Shared parameters; reference bytes for reconstruction
         self.buffer = config.buffer
         self.auto_buffer_min = config.auto_buffer_min
+        self.auto_buffer_max = config.auto_buffer_max
         self.auto_buffer_fraction = config.auto_buffer_fraction
         self.n_threads = config.n_threads
         self.verbose = config.verbose
