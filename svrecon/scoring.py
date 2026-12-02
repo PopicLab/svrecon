@@ -242,7 +242,8 @@ class CallsetScorer(object):
         segment_lengths = [stop - start for start, stop in {get_start_stop(rec) for rec in records}]
         if not segment_lengths:
             return self.auto_buffer_min
-        return max(self.auto_buffer_min, int(self.auto_buffer_fraction * max(segment_lengths)))
+        scaled = int(self.auto_buffer_fraction * max(segment_lengths))
+        return min(self.auto_buffer_max, max(self.auto_buffer_min, scaled))
 
     def _assert_sv_records_positive_lengths(self, records: List[VariantRecord]) -> None:
         """
